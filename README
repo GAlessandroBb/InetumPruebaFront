@@ -1,0 +1,274 @@
+# Playwright + Cucumber Framework Setup (TypeScript)
+Este proyecto implementa un framework de automatización E2E utilizando **Playwright + Cucumber + TypeScript**, siguiendo el patrón de diseño **Page Object Model (POM)**, manejo de **variables de entorno** y **contexto compartido (World y Hooks)**.
+
+---
+
+# Requisitos Previos
+
+Antes de empezar, asegúrate de tener instalado:
+
+* **Visual Studio Code**
+* **Node.js** (incluye npm)
+
+Verificar instalación:
+    node -v
+    npm -v
+
+
+# Instalación y Configuración del Proyecto
+
+## 1. Crear proyecto
+
+```bash
+mkdir InetumPruebaFront
+cd InetumPruebaFront
+npm init -y
+```
+
+## 2. Instalar Playwright
+
+```bash
+npm init playwright@latest
+```
+
+Seleccionar:
+
+* TypeScript ✅
+* Tests (default) ✅
+* GitHub Actions ❌ (opcional)
+* Install browsers ✅
+
+## 3. Instalar dependencias adicionales
+
+```bash
+npm install dotenv
+```
+
+**dotenv** permite manejar variables de entorno como:
+
+* URLs
+* credenciales
+* configuraciones
+
+--
+
+## 4. Estructura base del proyecto
+
+```bash
+src/
+  config/
+  pages/
+  test/
+  testData/
+  types/
+```
+
+
+## 5. Configuración de entorno
+
+### `.env`
+
+Archivo para variables sensibles:
+
+```env
+BASE_URL=https://www.saucedemo.com
+TIMEOUT=30000
+```
+
+
+### `src/config/environment.ts`
+
+Centraliza configuración:
+
+```ts
+import * as dotenv from 'dotenv'
+dotenv.config()
+
+export const environment = {
+  baseUrl: process.env.BASE_URL,
+  test: {
+    timeout: Number(process.env.TIMEOUT) || 5000
+  }
+}
+```
+
+👉 Permite usar:
+
+```ts
+environment.baseUrl
+environment.test.timeout
+```
+
+
+
+## 6. Ejecutar Playwright
+
+```bash
+npx playwright test
+```
+
+
+
+# 🥒 Configuración de Cucumber
+
+## 1. Instalar dependencias
+
+```bash
+npm i @cucumber/cucumber -D
+npm i ts-node -D
+```
+
+
+
+## 2. Estructura para BDD
+
+```bash
+src/test/
+  features/
+  steps/
+  support/
+```
+
+
+
+## 3. Ejemplo de Feature
+
+```gherkin
+Feature: Login Flow
+
+Scenario: Success Login
+  Given I am on the site
+  And I enter the username 'standard_user'
+  And I enter the password 'secret_sauce'
+  When I click the login button
+  Then Login should success
+```
+
+
+
+## 4. Configuración de ejecución
+
+###  `package.json`
+
+```json
+"scripts": {
+  "test": "cucumber-js src/test/features/**/*.feature --require-module ts-node/register/transpile-only --require src/test/steps/**/*.ts --require src/test/support/**/*.ts"
+}
+```
+
+
+
+#  Manejo de Estado con World
+
+Uno de los puntos clave del framework es el uso de `World` para compartir el navegador entre steps.
+
+---
+
+##  Sin World
+
+```text
+Step 1 → navegador A  
+Step 2 → navegador B  
+Step 3 → navegador C  
+```
+
+-> Cada step abre un navegador distinto (incorrecto para flujos E2E)
+
+
+##  Con World
+
+```text
+Step 1 → navegador A  
+Step 2 → navegador A  
+Step 3 → navegador A  
+```
+
+-> Se mantiene:
+
+* sesión
+* estado
+* flujo real del usuario
+
+
+
+## 📄 `world.ts` (concepto)
+
+* Inicializa browser y page
+* Se comparte en todos los steps usando `this`
+
+
+## 📄 `hooks.ts`
+
+Automatiza el ciclo de vida:
+
+```text
+Before → abre navegador  
+After → cierra navegador  
+```
+
+
+# Arquitectura del Framework
+
+## 🔹 Page Object Model (POM)
+
+Cada página tiene su propia clase:
+
+```bash
+pages/
+  login/
+  inventory/
+  cart/
+  checkout/
+```
+
+-> Beneficios:
+
+* código reutilizable
+* mantenimiento sencillo
+* separación de responsabilidades
+
+
+
+##  Flujo de ejecución
+
+```text
+.feature → steps → pages → navegador
+```
+
+
+#  Ejecución de Tests
+
+```bash
+npm run test
+```
+
+
+#  Buenas Prácticas Implementadas
+
+* Page Object Model (POM)
+* Variables de entorno (.env)
+* Configuración centralizada (environment.ts)
+* Contexto compartido (World)
+* Hooks (Before / After)
+* Escenarios independientes (1 browser por scenario)
+
+
+#  Consideraciones Importantes
+
+* No crear navegadores manualmente en cada step
+* No navegar por URL directamente (usar acciones reales del usuario)
+* Evitar duplicación de steps
+* Mantener escenarios claros y pequeños
+
+---
+
+# Conclusión
+
+Este framework está preparado para:
+
+* escalar fácilmente
+* mantener código limpio
+* ejecutar flujos E2E reales
+
+**Autor:** Gabriel
+**Proyecto:** Automatización Frontend con Playwright + Cucumber
